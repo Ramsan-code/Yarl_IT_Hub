@@ -20,8 +20,12 @@
   --font-mono: var(--font-geist-mono);
 }
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
 body {
   margin: 0;
   background: var(--background);
@@ -29,20 +33,79 @@ body {
   font-family: var(--font-geist-sans), Arial, sans-serif;
 }
 
-a { color: inherit; text-decoration: none; }
-button, a { -webkit-tap-highlight-color: transparent; }
-button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
+a {
+  color: inherit;
+  text-decoration: none;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
   outline: 3px solid rgba(230, 108, 69, 0.38);
   outline-offset: 3px;
 }
 
-::selection { background: #b8d8cf; color: #17332d; }
+::selection {
+  background: #b8d8cf;
+  color: #17332d;
+}
 
-.glass { background: rgba(255,255,255,.76); backdrop-filter: blur(18px); border: 1px solid rgba(255,255,255,.64); }
-.hero-gradient { background: linear-gradient(135deg, #17332d 0%, #28584c 58%, #d6a56e 140%); }
-.text-balance { text-wrap: balance; }
+.glass {
+  background: rgba(255, 255, 255, 0.76);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.64);
+}
+.hero-gradient {
+  background: linear-gradient(135deg, #17332d 0%, #28584c 58%, #d6a56e 140%);
+}
+.text-balance {
+  text-wrap: balance;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.event-story {
+  display: grid;
+  gap: 0.75rem;
+}
+.event-story h2,
+.event-story h3,
+.event-story h4 {
+  font-weight: 650;
+}
+.event-story h2 {
+  font-size: 1.35rem;
+}
+.event-story ul,
+.event-story ol {
+  padding-inline-start: 1.5rem;
+}
+.event-story ul {
+  list-style: disc;
+}
+.event-story ol {
+  list-style: decimal;
+}
+.event-story blockquote {
+  border-inline-start: 3px solid currentColor;
+  padding-inline-start: 1rem;
+}
+.event-story pre {
+  overflow-x: auto;
+  white-space: pre-wrap;
 }

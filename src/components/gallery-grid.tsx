@@ -1,118 +1,124 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
+import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { motion, MotionConfig } from "framer-motion";
+import { recordView } from "./view-tracker";
 
-const hero = "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1400&q=82";
+export type GalleryImage = {
+  id: string;
+  title: string;
+  category: string;
+  url: string;
+  caption: string;
+  altText: string;
+  width: number;
+  height: number;
+  eventSlug: string;
+};
 
-const items = [
-	{
-		id: 1,
-		title: "Hands in the soil",
-		category: "Environment",
-		src: hero,
-		height: 520,
-	},
-	{
-		id: 2,
-		title: "Reading circle",
-		category: "Education",
-		src: "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1200&q=82",
-		height: 620,
-	},
-	{
-		id: 3,
-		title: "Community table",
-		category: "Community",
-		src: "https://images.unsplash.com/photo-1469571486292-0ba58a3f068b?auto=format&fit=crop&w=1200&q=82",
-		height: 430,
-	},
-	{
-		id: 4,
-		title: "Coastal morning",
-		category: "Environment",
-		src: "https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1200&q=82",
-		height: 560,
-	},
-	{
-		id: 5,
-		title: "Together in learning",
-		category: "Education",
-		src: "https://images.unsplash.com/photo-1497486751825-1233686d5d80?auto=format&fit=crop&w=1200&q=82",
-		height: 480,
-	},
-];
-
-export function GalleryGrid() {
-	const [filter, setFilter] = useState("All");
-	const filtered = items.filter(
-		(item) => filter === "All" || item.category === filter
-	);
-
-	return (
-		<>
-			<div
-				className="mb-10 flex flex-wrap gap-2"
-				role="group"
-				aria-label="Filter gallery"
-			>
-				{["All", "Environment", "Education", "Community"].map((category) => (
-					<button
-						key={category}
-						type="button"
-						onClick={() => setFilter(category)}
-						className={`rounded-full px-5 py-2.5 text-sm font-semibold transition ${
-							filter === category
-								? "bg-[#17332d] text-white"
-								: "border border-[var(--line)] bg-white text-[#66766f] hover:border-[#17332d]"
-						}`}
-					>
-						{category}
-					</button>
-				))}
-			</div>
-			<motion.div
-				layout
-				className="columns-1 gap-5 md:columns-2 lg:columns-3"
-			>
-				<AnimatePresence mode="popLayout">
-					{filtered.map((item) => (
-						<motion.button
-							layout
-							key={item.id}
-							initial={{ opacity: 0, y: 16 }}
-							animate={{ opacity: 1, y: 0 }}
-							exit={{ opacity: 0, scale: 0.96 }}
-							type="button"
-							className="group mb-5 block w-full break-inside-avoid overflow-hidden rounded-[24px] text-left"
-						>
-							<div
-								className="relative w-full"
-								style={{ height: item.height }}
-							>
-								<Image
-									src={item.src}
-									alt={item.title}
-									fill
-									sizes="(max-width: 768px) 100vw, 33vw"
-									className="object-cover transition duration-700 group-hover:scale-[1.04]"
-								/>
-								<div className="absolute inset-0 flex items-end bg-gradient-to-t from-[#17332d]/85 to-transparent p-6 text-white opacity-0 transition duration-300 group-hover:opacity-100">
-									<div>
-										<span className="text-xs uppercase tracking-widest text-[#f2b89f]">
-											{item.category}
-										</span>
-										<h3 className="mt-2 text-xl font-semibold">
-											{item.title}
-										</h3>
-									</div>
-								</div>
-							</div>
-						</motion.button>
-					))}
-				</AnimatePresence>
-			</motion.div>
-		</>
-	);
+export function GalleryGrid({ items }: { items: GalleryImage[] }) {
+  const [filter, setFilter] = useState("");
+  const [current, setCurrent] = useState<GalleryImage>();
+  const path = usePathname();
+  const categories = Array.from(
+    new Set(items.map((item) => item.category)),
+  ).sort();
+  const filtered = items.filter((item) => !filter || item.category === filter);
+  if (!items.length)
+    return (
+      <p className="rounded-2xl border border-[var(--line)] p-10 text-center text-[#66766f]">
+        No published photos yet.
+      </p>
+    );
+  return (
+    <MotionConfig reducedMotion="user">
+      <div
+        className="mb-8 flex flex-wrap gap-2"
+        role="group"
+        aria-label="Filter gallery"
+      >
+        {["", ...categories].map((category) => (
+          <button
+            key={category}
+            type="button"
+            aria-pressed={filter === category}
+            onClick={() => setFilter(category)}
+            className={`rounded-full border border-[var(--line)] px-5 py-2.5 text-sm font-semibold ${filter === category ? "bg-[#17332d] text-white" : "bg-white text-[#526a61]"}`}
+          >
+            {category || "All"}
+          </button>
+        ))}
+      </div>
+      <div className="columns-1 gap-5 md:columns-2 lg:columns-3">
+        {filtered.map((item) => (
+          <motion.button
+            layout
+            key={item.id}
+            type="button"
+            className="mb-5 block w-full break-inside-avoid overflow-hidden rounded-3xl border border-[var(--line)] bg-white text-left"
+            onClick={() => {
+              setCurrent(item);
+              recordView(path, item.id);
+            }}
+          >
+            <Image
+              src={item.url}
+              alt={item.altText || item.caption || item.title}
+              width={item.width}
+              height={item.height}
+              unoptimized
+              className="h-auto w-full object-cover"
+            />
+            <div className="p-4">
+              <span className="text-xs text-[#526a61]">{item.category}</span>
+              <p className="font-semibold">{item.caption || item.title}</p>
+            </div>
+          </motion.button>
+        ))}
+      </div>
+      <Dialog.Root
+        open={Boolean(current)}
+        onOpenChange={(open) => {
+          if (!open) setCurrent(undefined);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/75" />
+          <Dialog.Content className="fixed inset-x-4 top-1/2 z-50 mx-auto max-h-[92vh] max-w-4xl -translate-y-1/2 overflow-auto rounded-2xl bg-white p-4">
+            <Dialog.Title className="font-semibold">
+              {current?.caption || current?.title || "Gallery image"}
+            </Dialog.Title>
+            <Dialog.Description className="sr-only">
+              View the photograph and its volunteer event.
+            </Dialog.Description>
+            {current && (
+              <>
+                <Image
+                  src={current.url}
+                  alt={current.altText || current.caption || current.title}
+                  width={current.width}
+                  height={current.height}
+                  unoptimized
+                  className="my-3 max-h-[68vh] w-full object-contain"
+                />
+                <Link
+                  className="underline"
+                  href={`/events/${current.eventSlug}`}
+                >
+                  Read the event story
+                </Link>
+              </>
+            )}
+            <Dialog.Close className="float-right rounded border border-[var(--line)] px-3 py-1">
+              Close
+            </Dialog.Close>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
+    </MotionConfig>
+  );
 }

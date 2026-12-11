@@ -12,47 +12,79 @@ model Category {
   name      String
   slug      String   @unique
   events    Event[]
+  color     String   @default("#216d53")
+  icon      String   @default("tag")
+  order     Int      @default(0)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Event {
-  id               String    @id @default(cuid())
+  id               String        @id @default(cuid())
   title            String
-  slug             String    @unique
+  slug             String        @unique
   description      String
-  story            String    @default("")
+  story            String        @default("")
   date             DateTime
   location         String
   hoursVolunteered Int
-  peopleHelped     Int       @default(0)
-  featured         Boolean   @default(false)
+  peopleHelped     Int           @default(0)
+  featured         Boolean       @default(false)
   categoryId       String?
-  category         Category? @relation(fields: [categoryId], references: [id])
+  category         Category?     @relation(fields: [categoryId], references: [id])
   images           Image[]
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  status           EventStatus   @default(DRAFT)
+  scheduledAt      DateTime?
+  deletedAt        DateTime?
+  endDate          DateTime?
+  latitude         Float?
+  longitude        Float?
+  partners         String[]      @default([])
+  views            Int           @default(0)
+  metaTitle        String        @default("")
+  metaDescription  String        @default("")
+  ogImage          String?
+  tags             Tag[]
+  testimonials     Testimonial[]
+  pageViews        PageView[]
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   @@index([date])
   @@index([featured])
+  @@index([status, deletedAt, scheduledAt])
+  @@index([categoryId])
+  @@index([createdAt])
 }
 
 model Image {
-  id               String   @id @default(cuid())
-  cloudinaryPublicId String @unique
-  url              String
-  width            Int
-  height           Int
-  blurDataURL      String
-  caption          String   @default("")
-  altText          String   @default("")
-  order            Int      @default(0)
-  eventId          String?
-  event            Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  id                 String     @id @default(cuid())
+  cloudinaryPublicId String     @unique
+  url                String
+  width              Int
+  height             Int
+  blurDataURL        String
+  bytes              Int        @default(0)
+  format             String     @default("")
+  filename           String     @default("")
+  checksum           String?
+  metadata           Json?
+  orientation        String     @default("")
+  isCover            Boolean    @default(false)
+  transforms         String     @default("")
+  tags               Tag[]
+  pageViews          PageView[]
+  caption            String     @default("")
+  altText            String     @default("")
+  order              Int        @default(0)
+  eventId            String?
+  event              Event?     @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
 
   @@index([eventId, order])
+  @@index([createdAt])
+  @@index([checksum])
 }
 
 model Testimonial {
@@ -61,9 +93,16 @@ model Testimonial {
   author    String
   role      String
   avatarUrl String?
+  published Boolean  @default(true)
+  rating    Int      @default(5)
+  order     Int      @default(0)
+  eventId   String?
+  event     Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
   featured  Boolean  @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([eventId])
 }
 
 model Account {
@@ -93,13 +132,21 @@ model Session {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime?
-  image         String?
-  accounts      Account[]
-  sessions      Session[]
+  id              String     @id @default(cuid())
+  name            String?
+  email           String?    @unique
+  emailVerified   DateTime?
+  image           String?
+  role            AdminRole  @default(VIEWER)
+  status          UserStatus @default(ACTIVE)
+  passwordHash    String?
+  sessionVersion  Int        @default(0)
+  totpSecret      String?
+  inviteHash      String?    @unique
+  inviteExpiresAt DateTime?
+  auditLogs       AuditLog[]
+  accounts        Account[]
+  sessions        Session[]
 }
 
 model VerificationToken {
@@ -108,4 +155,110 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  EDITOR
+  VIEWER
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  INACTIVE
+}
+
+enum EventStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum MessageStatus {
+  UNREAD
+  READ
+  ARCHIVED
+  SPAM
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actorId, createdAt])
+  @@index([action, createdAt])
+}
+
+model RateLimit {
+  key       String   @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  events    Event[]
+  images    Image[]
+  createdAt DateTime @default(now())
+}
+
+model TeamMember {
+  id        String   @id @default(cuid())
+  name      String
+  role      String
+  bio       String
+  photoUrl  String?
+  socials   String[] @default([])
+  joinedAt  DateTime
+  hours     Int      @default(0)
+  visible   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Message {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  body      String
+  status    MessageStatus @default(UNREAD)
+  createdAt DateTime      @default(now())
+
+  @@index([status, createdAt])
+}
+
+model PageView {
+  id        String   @id @default(cuid())
+  path      String
+  visitor   String
+  source    String
+  device    String
+  eventId   String?
+  event     Event?   @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  imageId   String?
+  image     Image?   @relation(fields: [imageId], references: [id], onDelete: SetNull)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([eventId, createdAt])
+  @@index([imageId, createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
 }
