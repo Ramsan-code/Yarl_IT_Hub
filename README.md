@@ -1,34 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Yarl Volunteer Works
 
-## Getting Started
+A public volunteer portfolio and private administration dashboard built with Next.js 15, PostgreSQL, Prisma, Auth.js, and Cloudinary.
 
-First, run the development server:
+## Features
+
+- Public home, masonry gallery, event detail, about, and contact routes
+- Responsive warm community-led visual design
+- Framed impact counters and motion-rich interactions
+- Auth.js-protected `/admin` area
+- Signed Cloudinary upload endpoint
+- Prisma models for events, categories, images, testimonials, and authentication
+- ISR public content, sitemap, robots, loading and not-found states
+
+## Local setup
 
 ```bash
+npm install
+cp .env.example .env.local
+npm run db:push
+npm run db:seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment
 
-## Learn More
+- `DATABASE_URL`: PostgreSQL/Neon/Supabase connection string
+- `AUTH_SECRET`: random secret (`openssl rand -base64 32`)
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: initial Auth.js credentials login
+- `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`: Cloudinary cloud name
+- `CLOUDINARY_API_KEY`: Cloudinary API key
+- `CLOUDINARY_API_SECRET`: server-only Cloudinary API secret
+- `NEXT_PUBLIC_APP_URL`: deployed public origin
 
-To learn more about Next.js, take a look at the following resources:
+Never expose `CLOUDINARY_API_SECRET` or database credentials to client code.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Cloudinary
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Create a Cloudinary account and obtain the cloud name, API key, and API secret.
+2. Add the variables above to `.env.local`.
+3. Signed uploads are created at `POST /api/upload/signature` and require an authenticated admin session.
+4. Upload parameters organize assets under `volunteer/{event-slug}/`.
+5. Request `f_auto,q_auto` delivery formats and store public IDs and metadata in Prisma.
 
-## Deploy on Vercel
+## Database
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run db:generate
+npm run db:push
+npm run db:seed
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Use `npm run db:migrate` for migration-based development.
+
+## Validation and quality
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run test:e2e
+npm run build
+```
+
+## Deploy to Vercel
+
+1. Import the GitHub repository in Vercel.
+2. Set the environment variables listed above.
+3. Set the build command to `npm run build` and install command to `npm ci`.
+4. Provision a Neon or Supabase PostgreSQL database and run migrations.
+5. Connect the production domain and set `NEXT_PUBLIC_APP_URL` to that origin.
+
+GitHub Actions validates lint, types, unit tests, and build for pushes and pull requests.
