@@ -8,6 +8,7 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { saveEvent } from "../actions/events";
 import { slugify } from "../schemas/event";
+import { ImageUploader } from "../../media/components/uploader";
 import { Editor } from "./editor";
 import { Story } from "./story";
 
@@ -223,6 +224,21 @@ export function EventForm({
                 alt={cover.altText}
                 className="aspect-video w-full max-w-xs rounded-lg object-cover"
               />
+            )}
+            {id && editable && (
+              <details>
+                <summary className="cursor-pointer text-sm font-medium">
+                  Upload images to this event
+                </summary>
+                <div className="mt-3">
+                  <ImageUploader
+                    eventId={id}
+                    onComplete={() =>
+                      toast.success("Image attached to this event.")
+                    }
+                  />
+                </div>
+              </details>
             )}
             {id ? (
               <Link

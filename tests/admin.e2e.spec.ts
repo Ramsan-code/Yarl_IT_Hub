@@ -112,7 +112,7 @@ test.describe("admin flows", () => {
     ]) {
       await page.goto(`/admin/${url}`);
       await expect(
-        page.getByRole("heading", { name: title, exact: true }),
+        page.getByRole("heading", { name: title, exact: true, level: 1 }),
       ).toBeVisible();
     }
     await page.goto("/admin/messages");
@@ -144,6 +144,7 @@ test.describe("admin flows", () => {
   });
 
   test("uploads and deletes a real Cloudinary image", async ({ page }) => {
+    test.setTimeout(90_000);
     test.skip(
       process.env.E2E_CLOUDINARY !== "1",
       "Requires a dedicated Cloudinary test cloud.",

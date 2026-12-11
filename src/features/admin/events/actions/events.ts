@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { mutate } from "../../shared/result";
+import { AdminError } from "../../shared/permissions";
 import { audit } from "../../shared/security";
 import { identifier } from "../schemas/event";
 import { saveEventRecord } from "../services/events";
@@ -43,7 +44,7 @@ export async function changeEvents(input: unknown) {
     for (const before of rows) {
       if (operation === "restore" && !deletion) continue;
       if (operation === "publish" && (!before.description || !before.location))
-        throw new (await import("../../shared/permissions")).AdminError(
+        throw new AdminError(
           `Add a summary and location to “${before.title}” before publishing.`,
         );
       if (operation === "duplicate") {
